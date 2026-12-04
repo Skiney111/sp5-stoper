@@ -1,122 +1,107 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
-
-function App() {
-  const [count, setCount] = useState(0)
-
-  return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+import { useEffect, useState } from "react";
+import "bootstrap/dist/css/bootstrap.css";
+const KLUCZ_PAMIECI = "stopwatch";
+function wczytajStanZPamieci() {
+ const zapisanyTekst = localStorage.getItem(KLUCZ_PAMIECI);
+ if (zapisanyTekst !== null) {
+   try {
+     const zapisaneDane = JSON.parse(zapisanyTekst);
+     const odczytaneSekundy =
+       typeof zapisaneDane.seconds === "number" ? zapisaneDane.seconds : 0;
+     const odczytaneOkrazenia = Array.isArray(zapisaneDane.laps)
+       ? zapisaneDane.laps
+       : [];
+     console.log(
+       `Przywrócono: ${odczytaneSekundy} s, okrążeń: ${odczytaneOkrazenia.length}`
+     );
+     return {
+       seconds: odczytaneSekundy,
+       laps: odczytaneOkrazenia,
+     };
+   } catch {
+     return {
+       seconds: 0,
+       laps: [],
+     };
+   }
+ }
+ return {
+   seconds: 0,
+   laps: [],
+ };
 }
-
-export default App
+function App() {
+ const [stanPoczatkowy] = useState(wczytajStanZPamieci);
+ const [sekundy, setSekundy] = useState(stanPoczatkowy.seconds);
+ const [czyDziala, setCzyDziala] = useState(false);
+ const [okrazenia, setOkrazenia] = useState(stanPoczatkowy.laps);
+ useEffect(() => {
+   if (!czyDziala) {
+     return;
+   }
+   const identyfikatorInterwalu = setInterval(() => {
+     setSekundy((poprzednieSekundy) => poprzednieSekundy + 1);
+   }, 1000);
+   return () => {
+     clearInterval(identyfikatorInterwalu);
+   };
+ }, [czyDziala]);
+ function zapiszStanWPamieci(aktualneSekundy, aktualneOkrazenia) {
+   const obiektDoZapisu = {
+     seconds: aktualneSekundy,
+     laps: aktualneOkrazenia,
+   };
+   localStorage.setItem(KLUCZ_PAMIECI, JSON.stringify(obiektDoZapisu));
+ }
+ function uruchomStoper() {
+   setCzyDziala(true);
+ }
+ function zatrzymajStoper() {
+   setCzyDziala(false);
+   zapiszStanWPamieci(sekundy, okrazenia);
+ }
+ function resetujStoper() {
+   setCzyDziala(false);
+   setSekundy(0);
+   setOkrazenia([]);
+   console.log([]);
+   zapiszStanWPamieci(0, []);
+ }
+ function zapiszOkrazenie() {
+   const noweOkrazenia = [...okrazenia, sekundy];
+   setOkrazenia(noweOkrazenia);
+   console.log(noweOkrazenia);
+   zapiszStanWPamieci(sekundy, noweOkrazenia);
+ }
+ function wyczyscPamiec() {
+   setCzyDziala(false);
+   setSekundy(0);
+   setOkrazenia([]);
+   localStorage.removeItem(KLUCZ_PAMIECI);
+   console.log("Pamięć wyczyszczona");
+ }
+ return(
+<div className="container mt-4">
+<h2>Stoper</h2>
+<h1 className="display-4">{sekundy} s</h1>
+<div className="btn-group mb-3" role="group" aria-label="Sterowanie stoperem">
+  <button type="button" className="btn btn-success" onClick={uruchomStoper} disabled={czyDziala}>Start</button>
+  <button type="button" className="btn btn-danger" onClick={zatrzymajStoper} disabled={!czyDziala}>Stop</button>
+  <button type="button" className="btn btn-secondary" onClick={resetujStoper}>Reset</button>
+  <button type="button" className="btn btn-info" onClick={zapiszOkrazenie} disabled={!czyDziala}>Okrążenie</button>
+</div>
+<div className="mb-3">
+  <button type="button" className="btn btn-outline-danger"onClick={wyczyscPamiec}>Wyczyść pamięć</button>
+</div>
+<ol className="list-group list-group-numbered">
+       {okrazenia.map((czasOkrazenia, indeks) => (
+  <li key={indeks} className="list-group-item">
+            {czasOkrazenia} s
+  </li>
+       ))}
+</ol>
+</div>
+ );
+}
+export default App;
+ 
